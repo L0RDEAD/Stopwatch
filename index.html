@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Черный Секундомер</title>
+    
+    <!-- PWA МЕТА-ТЕГИ -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#00ff00">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Секундомер">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="Секундомер">
+    <meta name="description" content="Точный секундомер с фиксацией кругов - PWA приложение">
+    
+    <!-- ИКОНКИ ДЛЯ РАЗЛИЧНЫХ ПЛАТФОРМ -->
+    <link rel="icon" href="icons/icon-192x192.png" type="image/png">
+    <link rel="apple-touch-icon" href="icons/icon-192x192.png">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #000000;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            touch-action: manipulation;
+            gap: 20px;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .app-title {
+            font-size: 1.8rem;
+            color: #00ff00;
+            margin-bottom: 10px;
+            text-align: center;
+            text-shadow: 0 0 5px rgba(0, 255, 0, 0.5);
+        }
+
+        .time-display {
+            font-size: 5rem;
+            font-weight: bold;
+            color: #00ff00;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -2px;
+            user-select: none;
+            text-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .milliseconds {
+            font-size: 2rem;
+            color: #90ee90;
+        }
+
+        .status {
+            color: #ccc;
+            font-size: 1rem;
+            user-select: none;
+            margin-bottom: 10px;
+            text-align: center;
+            min-height: 24px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+
+        .btn {
+            padding: 20px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            min-width: 140px;
+            background: #222;
+            color: #00ff00;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+            border: 2px solid #333;
+        }
+
+        .btn:hover {
+            background: #333;
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+            background: #444;
+        }
+
+        .shortcuts {
+            color: #888;
+            font-size: 0.9rem;
+            text-align: center;
+            margin-top: 10px;
+            user-select: none;
+            max-width: 400px;
+            line-height: 1.4;
+        }
+
+        .laps-container {
+            margin-top: 20px;
+            max-height: 150px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            width: 300px;
+            border: 1px solid #333;
+            border-radius: 10px;
+            padding: 10px;
+            background: rgba(30, 30, 30, 0.7);
+        }
+
+        .lap-item {
+            padding: 8px;
+            margin: 5px 0;
+            background: rgba(50, 50, 50, 0.7);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 0.9rem;
+            font-variant-numeric: tabular-nums;
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .lap-item:first-child {
+            background: rgba(0, 100, 0, 0.5);
+            font-weight: bold;
+            color: #90ee90;
+        }
+
+        .lap-item:hover {
+            background: rgba(70, 70, 70, 0.9);
+        }
+
+        .laps-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .laps-container::-webkit-scrollbar-track {
+            background: #222;
+            border-radius: 4px;
+        }
+
+        .laps-container::-webkit-scrollbar-thumb {
+            background: #444;
+            border-radius: 4px;
+        }
+
+        .laps-container::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        .pulse {
+            animation: pulse 1.5s infinite;
+        }
+
+        .install-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 15px;
+            background: #00ff00;
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0, 255, 0, 0.3);
+            display: none;
+            z-index: 1000;
+        }
+
+        .install-btn:hover {
+            background: #90ee90;
+        }
+
+        @keyframes pulse {
+            0% { text-shadow: 0 0 10px rgba(0, 255, 0, 0.5); }
+            50% { text-shadow: 0 0 20px rgba(0, 255, 0, 0.8); }
+            100% { text-shadow: 0 0 10px rgba(0, 255, 0, 0.5); }
+        }
+
+        @media (max-width: 600px) {
+            .time-display { font-size: 3.5rem; }
+            .milliseconds { font-size: 1.5rem; }
+            .btn { padding: 15px 20px; min-width: 120px; font-size: 1rem; }
+            .laps-container { width: 100%; max-width: 300px; }
+            .install-btn { top: 10px; right: 10px; padding: 8px 12px; font-size: 0.8rem; }
+        }
+
+        @media (display-mode: standalone) {
+            .install-btn { display: none !important; }
+            body { padding-top: 40px; }
+        }
+    </style>
+</head>
+<body>
+    <button class="install-btn" id="installBtn">Установить</button>
+    
+    <h1 class="app-title">Черный Секундомер</h1>
+    
+    <div class="time-display" id="timeDisplay">
+        <span id="minutes">00</span>:<span id="seconds">00</span>.<span id="milliseconds" class="milliseconds">000</span>
+    </div>
+    
+    <div class="status" id="statusText">Нажмите в любом месте или Пробел для старта</div>
+    
+    <div class="controls">
+        <button class="btn" id="resetBtn">Сбросить (R)</button>
+        <button class="btn" id="lapBtn">Зафиксировать (L)</button>
+    </div>
+
+    <div class="shortcuts">
+        Управление: Пробел - старт/стоп, R - сброс, L - фиксация круга
+    </div>
+    
+    <div class="laps-container" id="lapsContainer"></div>
+
+    <script>
+        // ========== СОСТОЯНИЕ ПРИЛОЖЕНИЯ ==========
+        const AppState = {
+            startTime: 0,
+            elapsedTime: 0,
+            timerInterval: null,
+            isRunning: false,
+            lapTimes: []
+        };
+
+        // ========== ЭЛЕМЕНТЫ ДОМА ==========
+        const DOM = {
+            minutes: document.getElementById('minutes'),
+            seconds: document.getElementById('seconds'),
+            milliseconds: document.getElementById('milliseconds'),
+            statusText: document.getElementById('statusText'),
+            lapsContainer: document.getElementById('lapsContainer'),
+            timeDisplay: document.getElementById('timeDisplay'),
+            resetBtn: document.getElementById('resetBtn'),
+            lapBtn: document.getElementById('lapBtn'),
+            installBtn: document.getElementById('installBtn')
+        };
+
+        // ========== PWA ФУНКЦИОНАЛ ==========
+        let deferredPrompt;
+
+        // Обработчик события beforeinstallprompt
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            DOM.installBtn.style.display = 'block';
+            
+            DOM.installBtn.addEventListener('click', async () => {
+                DOM.installBtn.style.display = 'none';
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                console.log(`User response to the install prompt: ${outcome}`);
+                deferredPrompt = null;
+            });
+        });
+
+        // Проверка, установлено ли приложение
+        window.addEventListener('appinstalled', () => {
+            console.log('PWA was installed');
+            DOM.installBtn.style.display = 'none';
+            deferredPrompt = null;
+        });
+
+        // Проверка режима отображения
+        if (window.matchMedia('(display-mode: standalone)').matches) {
+            console.log('Running in standalone mode');
+        }
+
+        // ========== ФУНКЦИИ ОБНОВЛЕНИЯ ИНТЕРФЕЙСА ==========
+        function updateDisplay() {
+            const milliseconds = Math.floor(AppState.elapsedTime % 1000);
+            const seconds = Math.floor((AppState.elapsedTime / 1000) % 60);
+            const minutes = Math.floor((AppState.elapsedTime / (1000 * 60)) % 60);
+            
+            DOM.minutes.textContent = minutes.toString().padStart(2, '0');
+            DOM.seconds.textContent = seconds.toString().padStart(2, '0');
+            DOM.milliseconds.textContent = milliseconds.toString().padStart(3, '0');
+        }
+
+        function updateStatus(text) {
+            DOM.statusText.textContent = text;
+        }
+
+        // ========== ОСНОВНЫЕ ФУНКЦИИ СЕКУНДОМЕРА ==========
+        function toggleStopwatch() {
+            if (!AppState.isRunning) {
+                startStopwatch();
+            } else {
+                stopStopwatch();
+            }
+        }
+
+        function startStopwatch() {
+            AppState.startTime = Date.now() - AppState.elapsedTime;
+            AppState.timerInterval = requestAnimationFrame(updateTimer);
+            AppState.isRunning = true;
+            updateStatus('Идет отсчет...');
+            DOM.timeDisplay.classList.add('pulse');
+        }
+
+        function stopStopwatch() {
+            cancelAnimationFrame(AppState.timerInterval);
+            AppState.isRunning = false;
+            updateStatus('Остановлено');
+            DOM.timeDisplay.classList.remove('pulse');
+        }
+
+        function resetStopwatch() {
+            cancelAnimationFrame(AppState.timerInterval);
+            AppState.elapsedTime = 0;
+            AppState.startTime = 0;
+            AppState.isRunning = false;
+            AppState.lapTimes = [];
+            updateDisplay();
+            DOM.lapsContainer.innerHTML = '';
+            updateStatus('Нажмите в любом месте или Пробел для старта');
+            DOM.timeDisplay.classList.remove('pulse');
+        }
+
+        function recordLap() {
+            if (AppState.isRunning && AppState.elapsedTime > 0) {
+                const lapTime = AppState.elapsedTime;
+                AppState.lapTimes.unshift(lapTime);
+                
+                const milliseconds = Math.floor(lapTime % 1000);
+                const seconds = Math.floor((lapTime / 1000) % 60);
+                const minutes = Math.floor((lapTime / (1000 * 60)) % 60);
+                
+                const lapElement = document.createElement('div');
+                lapElement.className = 'lap-item';
+                lapElement.textContent = 
+                    `Круг ${AppState.lapTimes.length}: ${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${milliseconds.toString().padStart(3, '0')}`;
+                
+                if (AppState.lapTimes.length === 1) {
+                    DOM.lapsContainer.innerHTML = '';
+                }
+                DOM.lapsContainer.insertBefore(lapElement, DOM.lapsContainer.firstChild);
+            }
+        }
+
+        function updateTimer() {
+            const currentTime = Date.now();
+            AppState.elapsedTime = currentTime - AppState.startTime;
+            updateDisplay();
+            AppState.timerInterval = requestAnimationFrame(updateTimer);
+        }
+
+        // ========== ОБРАБОТЧИКИ СОБЫТИЙ ==========
+        function handleKeyDown(event) {
+            switch(event.code) {
+                case 'Space':
+                    event.preventDefault();
+                    toggleStopwatch();
+                    break;
+                case 'KeyR':
+                    event.preventDefault();
+                    resetStopwatch();
+                    break;
+                case 'KeyL':
+                    event.preventDefault();
+                    recordLap();
+                    break;
+            }
+        }
+
+        function handleButtonClick(event) {
+            event.stopPropagation();
+        }
+
+        // ========== ИНИЦИАЛИЗАЦИЯ ПРИЛОЖЕНИЯ ==========
+        function initApp() {
+            document.body.addEventListener('click', toggleStopwatch);
+            document.addEventListener('keydown', handleKeyDown);
+            
+            DOM.resetBtn.addEventListener('click', function(event) {
+                handleButtonClick(event);
+                resetStopwatch();
+            });
+            
+            DOM.lapBtn.addEventListener('click', function(event) {
+                handleButtonClick(event);
+                recordLap();
+            });
+            
+            updateDisplay();
+            
+            // Проверка поддержки Service Worker
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('sw.js')
+                    .then((registration) => {
+                        console.log('Service Worker зарегистрирован:', registration);
+                    })
+                    .catch((error) => {
+                        console.log('Ошибка Service Worker:', error);
+                    });
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+
+        // Обработчик онлайн/офлайн статуса
+        window.addEventListener('online', () => {
+            updateStatus('Соединение восстановлено');
+            setTimeout(() => {
+                if (!AppState.isRunning) {
+                    updateStatus('Нажмите в любом месте или Пробел для старта');
+                }
+            }, 2000);
+        });
+
+        window.addEventListener('offline', () => {
+            updateStatus('Работа в офлайн режиме');
+        });
+    </script>
+</body>
+</html>
